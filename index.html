@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Combinatorics Lab</title>
+<title>Combinatorics Lab (Copy) (Copy)</title>
 <meta name="claude:search" content="Interactive combinatorics problem trainer. Pick a problem from a menu, play with a canvas, and reveal hints step by step. First problem: coins splitting on an infinite grid, solved with an invariant (Conway's soldiers style).">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -56,6 +56,17 @@ const P=[{
   'Compute the product at the start, then subtract 1.'],
  proof:'For numbers a1,…,an on the board let S = (a1+1)(a2+1)…(an+1). A step replaces a, b by a+b+ab, and a+b+ab+1 = (a+1)(b+1), so S never changes. When one number x remains, x+1 = S, so x = S−1. In general the result is (a1+1)…(an+1) − 1. Here S = 2·3·…·11 = 11! = 39916800, so x = 39916799.',
  init:merge
+},{
+ id:'knights',
+ title:'Knights crossing the river',
+ text:'Knights fill every square on and below a line of an infinite grid. A knight may jump forward, left or right over an adjacent knight onto the empty square just behind it, and the knight jumped over is removed. The river above the line is 4 squares wide. Prove that no knight can reach the 5th row above the line in finitely many steps.',
+ hints:[
+  'Give each square a value so that a jump never increases the total value.',
+  'Pick a target in the 5th row. A square at distance d from it (columns + rows) gets value s^d.',
+  'Take s = (√5−1)/2, the golden ratio conjugate, so s² + s = 1. Check how a jump changes the total.',
+  'Sum the values of all squares on and below the line and compare with the target.'],
+ proof:'Let s² + s = 1. A jump toward the target replaces values s^(d+2) + s^(d+1) by s^d, which is equal; any other jump lowers the total. All squares on and below the line sum to exactly 1, the value of the target. After finitely many steps infinitely many knights are untouched and still add positive value, so a knight on the target would push the total above 1. Impossible.',
+ init:knights
 }];
 const app=document.getElementById('app');
 function menu(){
@@ -233,6 +244,65 @@ function merge(p){
    hist.push({t:t.slice(),last});
    const a=t[i],b=t[j],c=a+b+a*b;
    t[j]=c;t[i]=null;last={a,b,c};
+  }
+  draw();
+ };
+ reset();
+}
+function knights(p){
+ const X=7,Y0=-6,Y1=5,C=32,W=(2*X+1)*C,H=(Y1-Y0+1)*C,s=(Math.sqrt(5)-1)/2;
+ let K,hist,lvl=0,drag=null;
+ const key=(x,y)=>x+','+y,w=(x,y)=>s**(Math.abs(x)+Math.abs(5-y));
+ const reset=()=>{K=new Set();for(let x=-X;x<=X;x++)for(let y=Y0;y<=0;y++)K.add(key(x,y));hist=[];drag=null;draw()};
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.style.touchAction='none';
+ const g=cv.getContext('2d');
+ const stat=document.createElement('div');stat.className='stat';
+ const row=document.createElement('div');row.className='row';
+ const hb=document.createElement('button');hb.className='p';
+ const ub=document.createElement('button');ub.textContent='Undo';
+ const rb=document.createElement('button');rb.textContent='Reset';rb.onclick=reset;
+ row.append(hb,ub,rb);
+ const hs=document.createElement('div');hs.className='hints';
+ app.append(cv,stat,row,hs);
+ hb.onclick=()=>{if(lvl<4){lvl++;draw()}};
+ ub.onclick=()=>{const h=hist.pop();if(h){K=h;draw()}};
+ const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v);
+ const px=x=>(x+X)*C,py=y=>(Y1-y)*C;
+ function draw(){
+  g.clearRect(0,0,W,H);
+  for(let x=-X;x<=X;x++)for(let y=Y0;y<=Y1;y++){
+   if(y>=1&&y<=4){g.fillStyle=css('--tri');g.fillRect(px(x),py(y),C,C)}
+   if(y==5){g.fillStyle='rgba(80,180,100,.25)';g.fillRect(px(x),py(y),C,C)}
+   g.strokeStyle=css('--line');g.strokeRect(px(x),py(y),C,C);
+   if(lvl>=2){const v=w(x,y);g.fillStyle=css('--line');g.font='9px system-ui';g.textAlign='center';g.textBaseline='alphabetic';g.fillText(v>=.01?v.toFixed(2):'·',px(x)+C/2,py(y)+C-3)}
+  }
+  g.lineWidth=3;g.strokeStyle=css('--fg');g.beginPath();g.moveTo(0,py(0));g.lineTo(W,py(0));g.stroke();g.lineWidth=1;
+  if(lvl>=2){g.lineWidth=3;g.strokeStyle=css('--acc');g.strokeRect(px(0)+2,py(5)+2,C-4,C-4);g.lineWidth=1}
+  g.fillStyle=css('--fg');g.font='22px system-ui';g.textAlign='center';g.textBaseline='middle';
+  let top=-99,tot=1;
+  for(let x=-X;x<=X;x++)for(let y=Y0;y<=Y1;y++){
+   const has=K.has(key(x,y)),init=y<=0;
+   if(has){top=Math.max(top,y);if(!init)tot+=w(x,y)}else if(init)tot-=w(x,y);
+   if(has&&!(drag&&drag.x==x&&drag.y==y))g.fillText('♞',px(x)+C/2,py(y)+C/2-2);
+  }
+  if(drag){g.font='28px system-ui';g.fillText('♞',drag.mx,drag.my)}
+  stat.textContent='Highest row: '+top+' / 5'+(lvl>=3?'   Total value: '+tot.toFixed(4):'');
+  hb.textContent='Hint ('+lvl+'/4)';hb.disabled=lvl>=4;ub.disabled=!hist.length;
+  hs.innerHTML='';
+  for(let i=0;i<lvl;i++){const q=document.createElement('p');q.textContent=(i+1)+'. '+p.hints[i];hs.append(q)}
+  if(lvl>=4){const q=document.createElement('p');q.textContent=p.proof;hs.append(q)}
+ }
+ const pt=e=>{const r=cv.getBoundingClientRect(),k=W/r.width;return[(e.clientX-r.left)*k,(e.clientY-r.top)*k]};
+ const cell=(mx,my)=>[Math.floor(mx/C)-X,Y1-Math.floor(my/C)];
+ cv.onpointerdown=e=>{const[mx,my]=pt(e),[x,y]=cell(mx,my);if(K.has(key(x,y))){drag={x,y,mx,my};cv.setPointerCapture(e.pointerId);draw()}};
+ cv.onpointermove=e=>{if(drag){[drag.mx,drag.my]=pt(e);draw()}};
+ cv.onpointerup=e=>{
+  if(!drag)return;
+  const[mx,my]=pt(e),[tx,ty]=cell(mx,my),{x,y}=drag;drag=null;
+  const dx=tx-x,dy=ty-y;
+  if(((Math.abs(dx)==2&&dy==0)||(dx==0&&dy==2))&&Math.abs(tx)<=X&&ty>=Y0&&ty<=Y1){
+   const m=key(x+dx/2,y+dy/2);
+   if(K.has(m)&&!K.has(key(tx,ty))){hist.push(new Set(K));K.delete(key(x,y));K.delete(m);K.add(key(tx,ty))}
   }
   draw();
  };
