@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Combinatorics Lab (Copy) (Copy)</title>
+<title>Combinatorics Lab</title>
 <meta name="claude:search" content="Interactive combinatorics problem trainer. Pick a problem from a menu, play with a canvas, and reveal hints step by step. First problem: coins splitting on an infinite grid, solved with an invariant (Conway's soldiers style).">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -67,6 +67,21 @@ const P=[{
   'Sum the values of all squares on and below the line and compare with the target.'],
  proof:'Let s² + s = 1. A jump toward the target replaces values s^(d+2) + s^(d+1) by s^d, which is equal; any other jump lowers the total. All squares on and below the line sum to exactly 1, the value of the target. After finitely many steps infinitely many knights are untouched and still add positive value, so a knight on the target would push the total above 1. Impossible.',
  init:knights
+},{
+ id:'chips',
+ title:'Numbers in boxes',
+ text:'Infinitely many boxes stand in a row, each holding a number (empty = 0), and only finitely many are nonzero. A step: pick a box with a number ≥ 2, decrease it by 2 and increase both neighbors by 1.<br>(a) Prove the starting state can never recur.<br>(b) Prove the process always stops after finitely many steps.<br>(c) Prove the final state does not depend on the order of steps.',
+ hints:[
+  'a) Give every unit in box k the value k. Look for a quantity that changes by the same amount in every step.',
+  'a) Let Q be the sum of k² over all units. Compute how one step changes Q.',
+  'b) Think of units as ordered tokens: in a step the leftmost token of the box moves left, the rightmost moves right. Token i moves left only when it shares a box with token i+1.',
+  'b) So all tokens stay inside a finite range of boxes. If the process never stopped, look at the leftmost box that fires infinitely often and at its left neighbor.',
+  'c) Let f(k) = number of times box k fired. Express the final number in each box using f.',
+  'c) Compare any sequence with one that ends stuck: show that at no point can the first fire a box more times than the second does.'],
+ proof:['a) Each step changes Q by (k−1)² + (k+1)² − 2k² = +2. Q strictly increases, so no state repeats.','b) Token i moves left only from a box shared with token i+1, landing just left of it, and the last token never moves left. So tokens stay within N−1 boxes of the starting range (N = total). If the process were endless, some box would fire infinitely often; take the leftmost such box. Its left neighbor gains 1 per firing of that box but loses 2 only finitely often, so it would hold infinitely many units. Contradiction.','c) Box k finishes with start(k) + f(k−1) + f(k+1) − 2f(k), so f decides the final state. Let A be any legal sequence and B any sequence ending with every box ≤ 1. If A next fires box k with f_A(k) = f_B(k), then box k now holds at most its final number in B, which is ≤ 1. It cannot fire. So f_A ≤ f_B, and by symmetry f_A = f_B: the final state is unique.'],
+ note:"P.S. I spent a lot of time thinking about this problem, and a lot of remarkable properties showed up. It is worth spending time exploring and generalizing it. It is such an interesting world to explore from just a simple classroom combinatorics problem!",
+ parts:[{"t": [{"n": "Solution", "h": ["Every box has a position k (…, −1, 0, 1, …), now shown under each box. Let n_k be the number inside box k. Look for a total built from all the n_k and k that changes by the same amount in every step.", "Try Q = Σ n_k · k² (each number times its position squared); it is shown on the canvas. A step at position k does n_k → n_k − 2, n_(k−1) → +1, n_(k+1) → +1. Compute how Q changes."], "s": "Box k loses 2 and boxes k−1, k+1 gain 1 each, so Q changes by (k−1)² + (k+1)² − 2k² = +2. Q strictly increases at every step, so no state can repeat."}]}, {"t": [{"n": "Solution", "h": ["Picture each unit of a number as a token, ordered left to right. In a step, the leftmost token of the box moves left and the rightmost moves right. Token i can move left only when it sits in the same box as token i+1.", "So all tokens stay inside a finite range of boxes (the Range on the canvas). If the process never stopped, look at the leftmost box that fires infinitely often and at its left neighbor."], "s": "Token i moves left only from a box shared with token i+1, landing just left of it, and the last token never moves left. So tokens stay within N−1 boxes of the starting range (N = total of all numbers). If the process were endless, some box would fire infinitely often; take the leftmost such box. Its left neighbor gains 1 per firing of that box but loses 2 only finitely often, so its number would grow beyond every bound. Contradiction."}]}, {"t": [{"n": "Solution 1", "h": ["Let f(k) be the number of times the box at position k has fired (shown as ×f under each box). Write the final number in box k using its start number and f.", "Compare any run with a run that ends stuck (every box ≤ 1): show that the first never fires a box more often than the second."], "s": "Box k ends with start_k + f(k−1) + f(k+1) − 2f(k), so f decides the final state. Let A be any legal run and B any run ending with every box ≤ 1. If A next fires box k with f_A(k) = f_B(k), box k holds at most its final number in B, which is ≤ 1, so it cannot fire. Hence f_A ≤ f_B, and by symmetry f_A = f_B: the final state is unique."}, {"n": "Solution 2", "h": ["Think about a property: if from a state P we can reach two states A and B in one step each, then from A and B we can both reach a common state P′.", "Prove this: suppose from P the steps at two different boxes x and y are both valid, giving A (step at x) and B (step at y). Show that from A the step at y is still valid, and from B the step at x is still valid, and that both orders end in the same state P′."], "s": "Firing i never lowers box j, so j stays legal, and symmetrically; both orders add the same changes, so they end in the same state W (local confluence, the diamond). By (b) and König’s lemma, let n(X) be the length of the longest run from X. Induct on n(X): if X has first moves to Y and Z, the diamond gives W reachable from both. Since n(Y), n(Z) < n(X), every run from Y ends in the same stable state as the run through W, and likewise for Z. So all runs from X end in one stable state."}]}],
+ init:chips
 }];
 const app=document.getElementById('app');
 function menu(){
@@ -77,8 +92,8 @@ function open(p){
  app.innerHTML='';
  const back=document.createElement('button');back.textContent='← Menu';back.onclick=menu;
  const h=document.createElement('h3');h.textContent=p.title;
- const t=document.createElement('p');t.textContent=p.text;
- app.append(back,h,t);
+ const t=document.createElement('p');t.innerHTML=p.text;const nt=document.createElement('p');nt.style.cssText='font-style:italic;font-size:.82em;opacity:.6';nt.textContent=p.note||'';
+ app.append(back,h,t);if(p.note)app.append(nt);
  p.init(p);
 }
 function coins(p){
@@ -307,6 +322,80 @@ function knights(p){
   draw();
  };
  reset();
+}
+function chips(p){
+ const R=40,M=2*R+1;
+ let c,c0,f,T,hist,lv=[[0],[0],[0,0]],pan=false,moved=false,sx=0,sl=0;
+ document.head.insertAdjacentHTML('beforeend','<style>.nb::-webkit-scrollbar{display:none}</style>');
+ const wrap=document.createElement('div');wrap.className='nb';
+ wrap.style.cssText='overflow-x:auto;scrollbar-width:none;border:1px solid var(--line);border-radius:8px;padding:12px 0;cursor:grab;user-select:none';
+ const rowEl=document.createElement('div');rowEl.style.cssText='display:flex;gap:4px;width:max-content;padding:0 12px';
+ const bt=[],lb=[],fc=[];
+ for(let i=0;i<M;i++){
+  const d=document.createElement('div'),b=document.createElement('button'),l=document.createElement('div'),h=document.createElement('div');
+  b.style.cssText='width:46px;height:46px;font-size:20px;font-weight:700;opacity:1;padding:0';
+  l.style.cssText='font-size:11px;font-weight:600;text-align:center;height:14px';
+  h.style.cssText='font-size:11px;font-weight:700;text-align:center;height:14px;color:var(--acc)';
+  b.onclick=()=>{if(moved||c[i]<2||i<1||i>M-2)return;hist.push([c.slice(),T,f.slice()]);c[i]-=2;c[i-1]++;c[i+1]++;f[i]++;T++;draw()};
+  d.append(b,l,h);rowEl.append(d);bt.push(b);lb.push(l);fc.push(h);
+ }
+ wrap.append(rowEl);
+ wrap.onpointerdown=e=>{if(e.pointerType=='mouse'){pan=true;moved=false;sx=e.clientX;sl=wrap.scrollLeft}};
+ wrap.onpointermove=e=>{if(pan){const dx=e.clientX-sx;if(Math.abs(dx)>4)moved=true;wrap.scrollLeft=sl-dx}};
+ wrap.onpointerup=wrap.onpointerleave=()=>{pan=false;setTimeout(()=>moved=false,0)};
+ wrap.addEventListener('wheel',e=>{wrap.scrollLeft+=e.deltaY+e.deltaX;e.preventDefault()},{passive:false});
+ const stat=document.createElement('div');stat.className='stat';stat.style.margin='10px 0';
+ const row=document.createElement('div');row.className='row';
+ const inp=document.createElement('input');inp.value='4 0 4';inp.size=14;inp.style.cssText='font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)';
+ const sb=document.createElement('button');sb.className='p';sb.textContent='Set';
+ const ub=document.createElement('button');ub.textContent='Undo';
+ const rb=document.createElement('button');rb.textContent='Reset';
+ const nb=document.createElement('button');nb.textContent='Random';
+ row.append(inp,sb,ub,rb,nb);
+ const ps=document.createElement('div'),pb=[],pl=[];
+ p.parts.forEach((q,j)=>{
+  pb[j]=[];pl[j]=[];
+  const d=document.createElement('div');d.style.cssText='border:1px solid var(--line);border-radius:8px;padding:10px;margin:10px 0';
+  const t=document.createElement('b');t.textContent='abc'[j]+')';d.append(t);
+  q.t.forEach((tr,k)=>{
+   const hd=document.createElement('div');hd.className='row';hd.style.margin='8px 0 0';
+   const lab=document.createElement('b');lab.textContent=tr.n+':';lab.style.alignSelf='center';
+   const b=document.createElement('button');b.onclick=()=>{if(lv[j][k]<=tr.h.length){lv[j][k]++;draw()}};
+   const l=document.createElement('div');
+   hd.append(lab,b);d.append(hd,l);pb[j][k]=b;pl[j][k]=l;
+  });
+  ps.append(d);
+ });
+ app.append(wrap,stat,row,ps);
+ const center=()=>requestAnimationFrame(()=>{wrap.scrollLeft=(wrap.scrollWidth-wrap.clientWidth)/2});
+ function load(a){c=Array(M).fill(0);const s=R-Math.floor(a.length/2);a.forEach((v,i)=>c[s+i]=v);c0=c.slice();f=Array(M).fill(0);T=0;hist=[];draw();center()}
+ sb.onclick=()=>{const a=inp.value.split(/[\s,|]+/).filter(Boolean).map(Number);
+  if(a.length&&a.length<=9&&a.every(v=>Number.isInteger(v)&&v>=0&&v<=30)&&a.reduce((s,v)=>s+v,0)<=30)load(a);else inp.style.borderColor='red'};
+ inp.oninput=()=>inp.style.borderColor='';
+ nb.onclick=()=>{let a;do{a=Array(9).fill(0);const n=6+Math.floor(Math.random()*5);for(let k=0;k<n;k++)a[Math.floor(Math.random()*9)]++}while(!a.some(v=>v>=2));inp.value=a.join(' ');load(a)};
+ ub.onclick=()=>{const h=hist.pop();if(h){[c,T,f]=h;draw()}};
+ rb.onclick=()=>{c=c0.slice();f=Array(M).fill(0);T=0;hist=[];draw()};
+ function draw(){
+  let Q=0,mn=M,mx=-1;
+  for(let i=0;i<M;i++){
+   const v=c[i],on=v>=2&&i>0&&i<M-1;
+   bt[i].textContent=v||'';bt[i].disabled=!on;
+   bt[i].style.background=on?'var(--tri)':'var(--card)';bt[i].style.borderColor=on?'var(--acc)':'var(--line)';bt[i].style.color='var(--fg)';
+   lb[i].textContent=lv[0][0]>=1?i-R:'';fc[i].textContent=lv[2][0]>=1&&f[i]?'\u00d7'+f[i]:'';
+   Q+=v*(i-R)*(i-R);if(v){mn=Math.min(mn,i);mx=Math.max(mx,i)}
+  }
+  stat.textContent='Steps: '+T+(lv[0][0]>=2?'   Q = '+Q:'')+(lv[1][0]>=2&&mx>=0?'   Range: '+(mn-R)+' to '+(mx-R):'')+(c.some(v=>v>=2)?'':'   Stuck: no move left');
+  p.parts.forEach((q,j)=>q.t.forEach((tr,k)=>{
+   const n=tr.h.length+1,v=lv[j][k];
+   pb[j][k].textContent='Hint ('+v+'/'+n+')';pb[j][k].disabled=v>=n;
+   pl[j][k].innerHTML='';
+   for(let i=0;i<v;i++){const e=document.createElement('p');e.style.margin='6px 0 0';const b=document.createElement('b');
+    if(i<tr.h.length){b.textContent='Hint '+(i+1)+': ';e.append(b,tr.h[i])}else{b.textContent='Solution: ';e.append(b,tr.s)}
+    pl[j][k].append(e)}
+  }));
+  ub.disabled=!hist.length;
+ }
+ load([4,0,4]);
 }
 menu();
 </script>
